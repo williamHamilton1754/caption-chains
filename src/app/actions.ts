@@ -71,6 +71,50 @@ export async function deleteChain(id: number): Promise<Result> {
   return { ok: true };
 }
 
+// Copies a chain and its steps, so a prompt change can be tried without losing
+// the original. Generated results stay with the original chain.
+export async function duplicateChain(id: number): Promise<Result<{ id: number }>> {
+  const admin = await adminClient();
+  if (!admin) return DENIED;
+  const { supabase } = admin;
+
+  const { data: chain } = await supabase
+    .from("prompt_chains")
+    .select("name, description")
+    .eq("id", id)
+    .maybeSingle<{ name: string; description: string | null }>();
+  if (!chain) return { error: "That chain no longer exists." };
+
+  const { data: steps, error: stepsError } = await supabase
+    .from("prompt_chain_steps")
+    .select("position, name, prompt, uses_image")
+    .eq("chain_id", id)
+    .order("position");
+  if (stepsError) return { error: stepsError.message };
+
+  // Chain names can be up to 80 characters.
+  const suffix = " (copy)";
+  const { data: copy, error } = await supabase
+    .from("prompt_chains")
+    .insert({ name: chain.name.slice(0, 80 - suffix.length).trimEnd() + suffix, description: chain.description })
+    .select("id")
+    .single();
+  if (error) return { error: error.message };
+
+  if (steps.length > 0) {
+    const { error: copyError } = await supabase
+      .from("prompt_chain_steps")
+      .insert(steps.map((step) => ({ ...step, chain_id: copy.id })));
+    if (copyError) {
+      await supabase.from("prompt_chains").delete().eq("id", copy.id);
+      return { error: copyError.message };
+    }
+  }
+
+  revalidatePath("/");
+  return { ok: true, id: copy.id };
+}
+
 /* Steps */
 
 type StepInput = { name: string; prompt: string; usesImage: boolean };

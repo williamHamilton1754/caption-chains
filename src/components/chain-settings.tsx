@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { deleteChain, updateChain } from "@/app/actions";
+import { deleteChain, duplicateChain, updateChain } from "@/app/actions";
 import type { Chain } from "@/lib/chains";
 import { dangerButton, input, primaryButton, secondaryButton } from "./ui";
 
@@ -30,6 +30,15 @@ export function ChainSettings({ chain }: { chain: Chain }) {
       const result = await deleteChain(chain.id);
       if ("error" in result) setError(result.error);
       else router.push("/");
+    });
+  }
+
+  function duplicate() {
+    setError(null);
+    startTransition(async () => {
+      const result = await duplicateChain(chain.id);
+      if ("error" in result) setError(result.error);
+      else router.push(`/chains/${result.id}`);
     });
   }
 
@@ -66,6 +75,9 @@ export function ChainSettings({ chain }: { chain: Chain }) {
       </div>
       <button type="button" onClick={() => setEditing(true)} className={secondaryButton}>
         Edit chain
+      </button>
+      <button type="button" onClick={duplicate} disabled={pending} className={secondaryButton}>
+        Duplicate chain
       </button>
       <button type="button" onClick={remove} disabled={pending} className={dangerButton}>
         Delete chain

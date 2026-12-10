@@ -2,7 +2,7 @@
 
 Superadmin tool for building multi-step AI prompt chains for Caption the City. It shares the main app's Supabase database.
 
-- Create, edit and delete chains
+- Create, edit, duplicate and delete chains
 - Create, edit, delete and reorder steps
 - Run a chain on a photo with Claude, watching each step finish
 - View everything a chain generated, with each step's exact prompt and output
