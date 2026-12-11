@@ -94,7 +94,16 @@ function StepCard({ step, index, total }: { step: Step; index: number; total: nu
               >
                 Save step
               </button>
-              <button type="button" disabled={pending} onClick={() => setEditing(false)} className={secondaryButton}>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  setDraft({ name: step.name, prompt: step.prompt, usesImage: step.uses_image });
+                  setError(null);
+                  setEditing(false);
+                }}
+                className={secondaryButton}
+              >
                 Cancel
               </button>
             </div>

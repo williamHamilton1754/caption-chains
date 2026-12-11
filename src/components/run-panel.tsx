@@ -75,33 +75,37 @@ export function RunPanel({
     setRunning(true);
     setProgress(null);
 
-    const started = await startRun(chainId, choice.path);
-    if ("error" in started) {
-      setError(started.error);
+    try {
+      const started = await startRun(chainId, choice.path);
+      if ("error" in started) {
+        setError(started.error);
+        return;
+      }
+
+      const total = started.total;
+      setProgress({ total, steps: [] });
+
+      // One request per step, so progress shows up as each one finishes.
+      for (;;) {
+        const result = await runNextStep(started.runId);
+        if ("error" in result) {
+          setError(result.error);
+          break;
+        }
+        const step = result.step;
+        if (step) setProgress((p) => ({ total, steps: [...(p?.steps ?? []), step] }));
+        if (result.done) {
+          setFinished(true);
+          break;
+        }
+      }
+    } catch {
+      // A dropped connection or a timeout rejects the request instead of returning an error.
+      setError("Lost the connection while running. Reload the page, then check Generated media.");
+    } finally {
       setRunning(false);
-      return;
+      router.refresh();
     }
-
-    const total = started.total;
-    setProgress({ total, steps: [] });
-
-    // One request per step, so progress shows up as each one finishes.
-    for (;;) {
-      const result = await runNextStep(started.runId);
-      if ("error" in result) {
-        setError(result.error);
-        break;
-      }
-      const step = result.step;
-      if (step) setProgress((p) => ({ total, steps: [...(p?.steps ?? []), step] }));
-      if (result.done) {
-        setFinished(true);
-        break;
-      }
-    }
-
-    setRunning(false);
-    router.refresh();
   }
 
   const allPhotos = [...uploaded, ...photos];

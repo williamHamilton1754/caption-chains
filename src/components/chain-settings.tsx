@@ -15,6 +15,7 @@ export function ChainSettings({ chain }: { chain: Chain }) {
   const [pending, startTransition] = useTransition();
 
   function save() {
+    if (pending || !name.trim()) return;
     setError(null);
     startTransition(async () => {
       const result = await updateChain(chain.id, name, description);
@@ -44,7 +45,13 @@ export function ChainSettings({ chain }: { chain: Chain }) {
 
   if (editing) {
     return (
-      <div className="flex flex-col gap-2">
+      <form
+        className="flex flex-col gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} aria-label="Chain name" className={input} />
         <input
           value={description}
@@ -55,14 +62,24 @@ export function ChainSettings({ chain }: { chain: Chain }) {
         />
         {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
         <div className="flex gap-2">
-          <button type="button" onClick={save} disabled={pending || !name.trim()} className={primaryButton}>
+          <button type="submit" disabled={pending || !name.trim()} className={primaryButton}>
             Save
           </button>
-          <button type="button" onClick={() => setEditing(false)} disabled={pending} className={secondaryButton}>
+          <button
+            type="button"
+            onClick={() => {
+              setName(chain.name);
+              setDescription(chain.description ?? "");
+              setError(null);
+              setEditing(false);
+            }}
+            disabled={pending}
+            className={secondaryButton}
+          >
             Cancel
           </button>
         </div>
-      </div>
+      </form>
     );
   }
 
@@ -73,7 +90,7 @@ export function ChainSettings({ chain }: { chain: Chain }) {
         {chain.description && <p className="mt-1 text-zinc-600 dark:text-zinc-400">{chain.description}</p>}
         {error && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{error}</p>}
       </div>
-      <button type="button" onClick={() => setEditing(true)} className={secondaryButton}>
+      <button type="button" onClick={() => setEditing(true)} disabled={pending} className={secondaryButton}>
         Edit chain
       </button>
       <button type="button" onClick={duplicate} disabled={pending} className={secondaryButton}>
